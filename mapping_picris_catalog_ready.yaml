@@ -1,0 +1,1560 @@
+product:
+  id: picris-compta-federation-XRP
+  name: Écritures comptables PICRIS vers Ceig XRP de la fédération
+  description: Produit de données issu du parsing des fichiers positionnels PICRIS,
+    utilisé pour alimenter la comptabilité analytique Cegid XRP.
+  owner:
+    name: Cedric COUPEL
+    email: coupel.cedric@groupagrica.com
+  domain: finance/comptabilite
+  tags:
+  - picris
+  - comptabilite
+  - analytique
+  confidentiality: interne
+  frequency: daily
+  output_format: csv
+  version: 0.0.1
+  created_at: '2025-10-14'
+config:
+  io:
+    dir_data: c:\prog\data\XRP
+    dir_input: "${dir_data}\\PICRIS"
+    dir_output: "${dir_data}\\OUTPUT\\PICRIS"
+  input:
+    type: "fixed"             # "fixed" ou "delimited"
+    pattern: "*.dat"          # ex: *.csv, *.tsv, *.txt
+    encoding: "utf-8"
+    include_rule: "True"
+    # Paramètres spécifiques aux fichiers délimités
+    delimiter: ";"            # utilisé si type == delimited
+    quotechar: '"'            # utilisé si type == delimited
+    skip_header_lines: 0      # lignes à ignorer avant les données
+    header_line_index: 0      # index de la ligne contenant les noms de colonnes (0 si première)
+    has_header: true          # indique si les noms de colonnes sont présents
+  output:
+    header: true
+    filename: "Y_CPF_E_APR001_PICRIS_XRP_ECRCOMPT_PLA_0.0.1_${timestamp}.csv"
+mapping:
+- col: ETSOCECT
+  label: Etablissement
+  required: true
+  datatype: str
+  length: 6
+  rule_description: 'valeur INPUT position 173-174: "FT" alors "APR001", si "SA" alors  "APR001"'
+  py: '{"FT": "APR001", "SA": "APR001"}.get(pos(173,174), '''')'
+- col: NUMOCECT
+  label: Ecriture
+  required: true
+  datatype: str
+  length: 8
+  rule_description: AG + P (PICRIS) + numéro de ligne séquentiel au format "0000"
+  py: "f'AGP{seq():04d}'"
+- col: JRNOCECT
+  label: Journal
+  required: true
+  datatype: str
+  length: 6
+  rule_description: PICT (valeur fixe)
+  py: fixed("PICT")
+- col: PIEOCECT
+  label: Pièce
+  required: false
+  datatype: str
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: TPIOCECT
+  label: Type de pièce
+  required: false
+  datatype: str
+  length: 4
+  rule_description: OD (valeur fixe)
+  py: fixed("OD")
+- col: TYPOCECT
+  label: Type de mouvement
+  required: true
+  datatype: str
+  length: 2
+  rule_description: C (valeur oixe)
+  py: fixed("C")
+- col: PIXOCECT
+  label: Référence
+  required: false
+  datatype: str
+  length: 30
+  rule_description: vide
+  py: ''''''
+- col: LIBOCECT
+  label: Intitulé
+  required: true
+  datatype: str
+  length: 30
+  rule_description: valeur INPUT position 46 à 77
+  py: pos(46,77).strip()
+- col: CETOCECT
+  label: Code entrée
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: TRTOCECT
+  label: Code traitement
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: DECOCECT
+  label: Date comptable
+  required: true
+  datatype: int
+  length: 8
+  rule_description: valeur INPUT position 3 à 10
+  py: pos(3,10).strip()
+- col: ECHOCECT
+  label: Date d'échéance
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: DEMOCECT
+  label: Date d'émission
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: DVLOCECT
+  label: Date de valeur
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: MVCOCECT
+  label: Séquence
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: JRCOCECT
+  label: Colonne de journaux
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: NECOCECT
+  label: N°d'échéance
+  required: true
+  datatype: int
+  length: 6
+  rule_description: 0 ( valeur fixe)
+  py: fixed("0")
+- col: CPTOCECT
+  label: Compte (BO)
+  required: true
+  datatype: str
+  length: 10
+  rule_description: "Règle BusinessObjects traduite: dépend de Compte (34-39), Entité\
+    \ (173-174), Sens (93). 1) Si Compte ∈ {457750,457850,457860,457870,467880,467883,467890}\
+    \ et Sens = D ⇒ 467881\n   Si même liste et Sens = C ⇒ 467882\n2) Si Entité=FG\
+    \ et Compte commence par 4780 ⇒ 468680\n   Si Entité∈{FT,FS} et Compte commence\
+    \ par 4780 ⇒ 478000\n   Si Entité=FG et Compte=183410 ⇒ 183419\n   Si Entité=FG\
+    \ et Compte=183110 ⇒ 183119\n   Si Entité=FS et Compte=183410 ⇒ 183619\n3) Mappings\
+    \ préfixes (ordre du plus long au plus court) 4) Mappings exacts (table)\n"
+  py: "(lambda compte,entite,sens:\n  (\n    # 1) Comptes sensibles au sens D/C\n\
+    \    ('467881' if (compte in {'457750','457850','457860','457870','467880','467883','467890'}\
+    \ and sens=='D') else\n     '467882' if (compte in {'457750','457850','457860','457870','467880','467883','467890'}\
+    \ and sens=='C') else\n\n    # 2) Mappings selon Entité + préfixes/valeurs exactes\n\
+    \     '468680' if (entite in {'FG'} and compte.startswith('4780')) else\n    \
+    \ '478000' if (entite in {'FT','FS'} and compte.startswith('4780')) else\n   \
+    \  '183419' if (entite in {'FG'} and compte in {'183410'}) else\n     '183119'\
+    \ if (entite in {'FG'} and compte in {'183110'}) else\n     '183619' if (entite\
+    \ in {'FS'} and compte in {'183410'}) else\n\n    # 3) Mappings par préfixe (ordre\
+    \ important → du plus long au plus court)\n     '603110' if compte.startswith('60311')\
+    \ else\n     '603120' if compte.startswith('60312') else\n     '603130' if compte.startswith('60313')\
+    \ else\n     '468630' if compte.startswith('4686') else\n     '478100' if compte.startswith('4781')\
+    \ else\n     '478200' if compte.startswith('4783') else\n     '478400' if compte.startswith('4784')\
+    \ else\n     '478400' if compte.startswith('4785') else\n     '478600' if compte.startswith('4786')\
+    \ else\n     '478700' if compte.startswith('4787') else\n     '511200' if compte.startswith('5112')\
+    \ else\n     '627800' if compte.startswith('6278') else\n     '411000' if compte.startswith('411')\
+    \ else\n     '474000' if compte.startswith('474') else\n\n    # 4) Mappings exacts\
+    \ (table)\n     {\n       '106341':'106340',\n       '153000':'158800',\n    \
+    \   '183999':'183310',\n       '183319':'183310',\n       '267160':'267140',\n\
+    \       '267540':'267520',\n       '322200':'321200',\n       '322300':'321300',\n\
+    \       '323200':'323300',\n       '409125':'409120',\n       '419100':'419101',\n\
+    \       '437200':'437201',\n       '439000':'453130',\n       '453120':'453140',\n\
+    \       '428600':'428690',\n       '458124':'458120',\n       '622680':'622681',\n\
+    \       '661511':'661513',\n       '702120':'701911',\n       '702890':'702880',\n\
+    \       '771420':'702510',\n       '786630':'786623',\n       '603210':'611180',\n\
+    \       '608200':'603130',\n       '611880':'611180',\n       '627130':'627800',\n\
+    \       '627300':'627800',\n       '675610':'655880',\n       '675620':'655880',\n\
+    \       '678811':'655880',\n       '678812':'655880',\n       '68111301':'681113',\n\
+    \       '68111302':'681113',\n       '681520':'681529',\n       '681613':'681113',\n\
+    \       '686621':'686623',\n       '686622':'686623',\n       '686630':'686623',\n\
+    \       '695310':'695300',\n       '755828':'755880',\n       '775620':'755880',\n\
+    \       '778811':'755880',\n       '781520':'781529',\n       '781613':'781113',\n\
+    \       '786621':'786623'\n     }.get(compte, compte)  # défaut: conserver le\
+    \ compte d'origine si pas de règle\n    )\n  )\n)(pos(34,39).strip(), pos(173,174),\
+    \ pos(93,93))\n"
+- col: TIEOCECT
+  label: Tiers
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: CGROCECT-1
+  label: CGRA-Axe1
+  required: false
+  datatype: str
+  length: 10
+  rule_description: Si champ compte (cptocect) commence par 512 alors vide sinon "F6"
+  py: ifmatch('CPTOCECT', r'^512', '', 'F6')
+- col: CGROCECT-2
+  label: CGRA-Axe2
+  required: false
+  datatype: str
+  length: 10
+  rule_description: Si champ compte (cptocect) commence par 512 alors vide sinon reprendre
+    valeur INPUT position  173-174 (FT ou SA)
+  py: ifstartswith('CPTOCECT', '512', '', pos(173,174).strip())
+- col: CGROCECT-3
+  label: CGRA-Axe3
+  required: false
+  datatype: str
+  length: 10
+  rule_description: Si champ compte (cptocect) commence par 512 alors  vide sinon
+    Z3
+  py: ifstartswith('CPTOCECT', '512', '', 'Z3')
+- col: CGROCECT-4
+  label: CGRA-Axe4
+  required: false
+  datatype: str
+  length: 10
+  rule_description: Si champ compte (cptocect) commence par 512 alors vide sinon Z4
+  py: ifstartswith('CPTOCECT', '512', '', 'Z4')
+- col: CGROCECT-5
+  label: CGRA-Axe5
+  required: false
+  datatype: str
+  length: 10
+  rule_description: Si champ compte (cptocect) commence par 512 alors  vide sinon
+    Z5
+  py: ifstartswith('CPTOCECT', '512', '', 'Z5')
+- col: CGROCECT-6
+  label: CGRA-Axe6
+  required: false
+  datatype: str
+  length: 10
+  rule_description: valeur INPUT position 3 à 6
+  py: pos(3,6).strip()
+- col: CGROCECT-7
+  label: CGRA-Axe7
+  required: false
+  datatype: str
+  length: 10
+  rule_description: Si champ compte (cptocect) commence par 512 alors vide sinon Z7
+  py: ifstartswith('CPTOCECT', '512', '', 'Z7')
+- col: CGROCECT-8
+  label: CGRA-Axe8
+  required: false
+  datatype: str
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: CGROCECT-9
+  label: CGRA-Axe9
+  required: false
+  datatype: str
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: BUDOCECT
+  label: CGRB
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: MTDOCECT
+  label: Montant débit
+  required: true
+  datatype: int
+  length: 15
+  rule_description: Si valeur INPUT position 93 = D alors prendre la valeur de la
+    position 78 à 92 sinon 0
+  py: (pos(78,92).strip() if pos(93,93).strip() == 'D' else '0')
+- col: MTCOCECT
+  label: Montant crédit
+  required: true
+  datatype: int
+  length: 15
+  rule_description: Si valeur INPUT position 93 = C alors prendre la valeur de la
+    position 78 à 92 sinon 0
+  py: (pos(78,92).strip() if pos(93,93).strip() == 'C' else '0')
+- col: MDDOCECT
+  label: Montant devise débit
+  required: false
+  datatype: int
+  length: 15
+  rule_description: vide
+  py: ''''''
+- col: MDCOCECT
+  label: Montant devise crédit
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: TVAOCECT
+  label: Code de TVA
+  required: false
+  datatype: int
+  length: 4
+  rule_description: vide
+  py: ''''''
+- col: BHTOCECT
+  label: Base hors taxes
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: MTVOCECT
+  label: Montant de la TVA
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: MHTOCECT
+  label: Montant hors taxes
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: TENOCECT
+  label: Type d’envoi
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: DENOCECT
+  label: Date d’envoi
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: TIAOCECT
+  label: Adresse du tiers
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: TIDOCECT
+  label: Domiciliation du tiers
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: INFOCECT
+  label: Informations de la pièce
+  required: false
+  datatype: int
+  length: 240
+  rule_description: vide
+  py: ''''''
+- col: NIROCECT
+  label: Niveau de relance
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: DDROCECT
+  label: Date de dernière relance
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: DPROCECT
+  label: Date de précédente relance
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: RGMOCECT
+  label: Mode de règlement
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: RGDOCECT
+  label: Code date de règlement
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: RGJOCECT
+  label: Délai
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: TACOCECT
+  label: Type d'acceptation
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: DACOCECT
+  label: Date d'acceptation
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: UACOCECT
+  label: Utilisateur d'acceptation
+  required: false
+  datatype: int
+  length: 30
+  rule_description: vide
+  py: ''''''
+- col: BNQOCECT
+  label: Banque
+  required: false
+  datatype: int
+  length: 3
+  rule_description: vide
+  py: ''''''
+- col: GEPOCECT
+  label: Genre de la pièce
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: NAPOCECT
+  label: Nature de la pièce
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: ROPOCECT
+  label: Rôle de la pièce
+  required: false
+  datatype: int
+  length: 1
+  rule_description: vide
+  py: ''''''
+- col: NAROCECT
+  label: Nature du règlement
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: LIMOCECT
+  label: Libellé
+  required: false
+  datatype: int
+  length: 30
+  rule_description: reprendre valeur champ compte (cptocect)
+  py: val('CPTOCECT')
+- col: LETOCECT
+  label: Lettrage
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: UNOOCECT
+  label: Unité d'oeuvre
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: QUOOCECT
+  label: Quantité
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: DOSOCECT
+  label: Dossier
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: P1MOCECT
+  label: Paramètre 1
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P2MOCECT
+  label: Paramètre 2
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P3MOCECT
+  label: Paramètre 3
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: NAMOCECT
+  label: Nature du mouvement
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: GEMOCECT
+  label: Genre du mouvement
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: ROMOCECT
+  label: Rôle du mouvement
+  required: false
+  datatype: int
+  length: 1
+  rule_description: vide
+  py: ''''''
+- col: ZONOCECT
+  label: Zone
+  required: false
+  datatype: int
+  length: 30
+  rule_description: vide
+  py: ''''''
+- col: DOEOCECT
+  label: Dossier
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: BOROCECT
+  label: Bordereau
+  required: false
+  datatype: int
+  length: 15
+  rule_description: vide
+  py: ''''''
+- col: ECIOCECT
+  label: Échéance initiale
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: LICOCECT
+  label: Libellé
+  required: false
+  datatype: int
+  length: 60
+  rule_description: vide
+  py: ''''''
+- col: CBVOCECT
+  label: Clé
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: NATOCECT
+  label: Nature
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: GENOCECT
+  label: Genre
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: ROLOCECT
+  label: Rôle
+  required: false
+  datatype: int
+  length: 1
+  rule_description: vide
+  py: ''''''
+- col: ETVOCECT
+  label: Etat TVA
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: CPCOCECT
+  label: Compte d'équilibre
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: RECOCECT
+  label: Regroupement d'écriture
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: TICOCECT
+  label: Tiers concerné
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: TCAOCECT
+  label: Adresse du tiers concerné
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: TCDOCECT
+  label: Domiciliation du tiers concerné
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: TASOCECT
+  label: Tiers associé
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: TAAOCECT
+  label: Adresse du tiers associé
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: TADOCECT
+  label: Domiciliation du tiers associé
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: PR1OCECT
+  label: Paramètre 1
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: PR2OCECT
+  label: Paramètre 2
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: PR3OCECT
+  label: Paramètre 3
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: IN1OCECT
+  label: Indicateur 1
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: IN2OCECT
+  label: Indicateur 2
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: IN3OCECT
+  label: Indicateur 3
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: UCROCECT
+  label: Créateur
+  required: true
+  datatype: str
+  length: 30
+  rule_description: PICRIS (valeur fixe)
+  py: fixed("PICRIS")
+- col: DCROCECT
+  label: Créé le
+  required: true
+  datatype: int
+  length: 8
+  rule_description: reprendre valeur champ decocect
+  py: val('DECOCECT')
+- col: UDMOCECT
+  label: Modificateur
+  required: false
+  datatype: int
+  length: 30
+  rule_description: vide
+  py: ''''''
+- col: DDMOCECT
+  label: Modifié le
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: DEVOCECT
+  label: Devise
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: DVMOCECT
+  label: Mode
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: DDVOCECT
+  label: Date
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: VPROCECT
+  label: Cours
+  required: false
+  datatype: int
+  length: 18
+  rule_description: vide
+  py: ''''''
+- col: CPAOCECT
+  label: Condition particulière d'excompte
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: TPPOCECT
+  label: Taux
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: TIPOCECT
+  label: Tiers
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: TAPOCECT
+  label: Adresse
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: MNTOCECT
+  label: Montant de l'extourne
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: TYTOCECT
+  label: Type du traitement
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: ETEOCECT
+  label: Etat extourne
+  required: false
+  datatype: int
+  length: 1
+  rule_description: vide
+  py: ''''''
+- col: CALOCECT
+  label: Type de calcul
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: DTDOCECT
+  label: Date de début de prestation
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: DTFOCECT
+  label: Date de fin de prestation
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: LISOCECT
+  label: Effectuer un lissage
+  required: false
+  datatype: int
+  length: 1
+  rule_description: vide
+  py: ''''''
+- col: PELOCECT
+  label: Périodicité du lissage
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: ETLOCECT
+  label: Etat lissage
+  required: false
+  datatype: int
+  length: 1
+  rule_description: vide
+  py: ''''''
+- col: DDLOCECT
+  label: Date dernier lissage
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: MDLOCECT
+  label: Montant déjà lissé
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: NUIOCECT
+  label: Numéro interne
+  required: true
+  datatype: str
+  length: 9
+  rule_description: vide
+  py: ''''''
+- col: NAHOCECT
+  label: Nature honoraires
+  required: false
+  datatype: int
+  length: 4
+  rule_description: vide
+  py: ''''''
+- col: POSOCECT
+  label: Poste
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: DVOOCECT
+  label: Devise origine
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: MRDOCECT
+  label: Montant reporting débit
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: MRCOCECT
+  label: Montant reporting crédit
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: DRMOCECT
+  label: Mode de change reporting
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: DRVOCECT
+  label: Date de validité devise de reporting
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: VRROCECT
+  label: Cours du reporting
+  required: false
+  datatype: int
+  length: 18
+  rule_description: vide
+  py: ''''''
+- col: DIVOCECT
+  label: Devise interface
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: DIMOCECT
+  label: Mode de change devise interface
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: DIDOCECT
+  label: Date de validité devise interface
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: VIROCECT
+  label: Cours devise interface
+  required: false
+  datatype: int
+  length: 18
+  rule_description: vide
+  py: ''''''
+- col: MIDOCECT
+  label: Montant débit devise interface
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: MICOCECT
+  label: Montant crédit devise interface
+  required: false
+  datatype: int
+  length: 12
+  rule_description: vide
+  py: ''''''
+- col: P4MOCECT
+  label: Paramètre 4
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P5MOCECT
+  label: Paramètre 5
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P6MOCECT
+  label: Paramètre 6
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P7MOCECT
+  label: Paramètre 7
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P8MOCECT
+  label: Paramètre 8
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P9MOCECT
+  label: Paramètre 9
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P10OCECT
+  label: Paramètre 10
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P11OCECT
+  label: Paramètre 11
+  required: false
+  datatype: str
+  length: 10
+  rule_description: F6 (valeur fixe)
+  py: fixed("F6")
+- col: P12OCECT
+  label: Paramètre 12
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P13OCECT
+  label: Paramètre 13
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P14OCECT
+  label: Paramètre 14
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: P15OCECT
+  label: Paramètre 15
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: GESOCECT
+  label: Gestionnaire
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: LITOCECT
+  label: Litige
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: MOTOCECT
+  label: Motif
+  required: false
+  datatype: int
+  length: 60
+  rule_description: vide
+  py: ''''''
+- col: GSLOCECT
+  label: Gestionnaire du litige
+  required: false
+  datatype: int
+  length: 6
+  rule_description: vide
+  py: ''''''
+- col: DTLOCECT
+  label: Date du litige
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: C01OCECT
+  label: Identifiant court 1
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C02OCECT
+  label: Identifiant court 2
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C03OCECT
+  label: Identifiant court 3
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C04OCECT
+  label: Identifiant court 4
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C05OCECT
+  label: Identifiant court 5
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C06OCECT
+  label: Identifiant court 6
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C07OCECT
+  label: Identifiant court 7
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C08OCECT
+  label: Identifiant court 8
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C09OCECT
+  label: Identifiant court 9
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C10OCECT
+  label: Identifiant court 10
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C11OCECT
+  label: Identifiant court 11
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C12OCECT
+  label: Identifiant court 12
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C13OCECT
+  label: Identifiant court 13
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C14OCECT
+  label: Identifiant court 14
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C15OCECT
+  label: Identifiant court 15
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C16OCECT
+  label: Identifiant court 16
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C17OCECT
+  label: Identifiant court 17
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C18OCECT
+  label: Identifiant court 18
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C19OCECT
+  label: Identifiant court 19
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: C20OCECT
+  label: Identifiant court 20
+  required: false
+  datatype: int
+  length: 2
+  rule_description: vide
+  py: ''''''
+- col: I01OCECT
+  label: Identifiant 1
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I02OCECT
+  label: Identifiant 2
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I03OCECT
+  label: Identifiant 3
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I04OCECT
+  label: Identifiant 4
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I05OCECT
+  label: Identifiant 5
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I06OCECT
+  label: Identifiant 6
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I07OCECT
+  label: Identifiant 7
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I08OCECT
+  label: Identifiant 8
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I09OCECT
+  label: Identifiant 9
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I10OCECT
+  label: Identifiant 10
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I11OCECT
+  label: Identifiant 11
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I12OCECT
+  label: Identifiant 12
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I13OCECT
+  label: Identifiant 13
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I14OCECT
+  label: Identifiant 14
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I15OCECT
+  label: Identifiant 15
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I16OCECT
+  label: Identifiant 16
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I17OCECT
+  label: Identifiant 17
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I18OCECT
+  label: Identifiant 18
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I19OCECT
+  label: Identifiant 19
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: I20OCECT
+  label: Identifiant 20
+  required: false
+  datatype: int
+  length: 10
+  rule_description: vide
+  py: ''''''
+- col: G01OCECT
+  label: Identifiant long 1
+  required: false
+  datatype: int
+  length: 20
+  rule_description: TimeStamp de la date et heure courante
+  py: datetime.now().strftime('%Y%m%d%H%M%S%f')
+- col: G02OCECT
+  label: Identifiant long 2
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: G03OCECT
+  label: Identifiant long 3
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: G04OCECT
+  label: Identifiant long 4
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: G05OCECT
+  label: Identifiant long 5
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: G06OCECT
+  label: Identifiant long 6
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: G07OCECT
+  label: Identifiant long 7
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: G08OCECT
+  label: Identifiant long 8
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: G09OCECT
+  label: Identifiant long 9
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: G10OCECT
+  label: Identifiant long 10
+  required: false
+  datatype: int
+  length: 20
+  rule_description: vide
+  py: ''''''
+- col: L01OCECT
+  label: Libellé 1
+  required: false
+  datatype: int
+  length: 60
+  rule_description: vide
+  py: ''''''
+- col: L02OCECT
+  label: Libellé 2
+  required: false
+  datatype: int
+  length: 60
+  rule_description: vide
+  py: ''''''
+- col: L03OCECT
+  label: Libellé 3
+  required: false
+  datatype: int
+  length: 60
+  rule_description: vide
+  py: ''''''
+- col: D01OCECT
+  label: Date 1
+  required: false
+  datatype: int
+  length: 8
+  rule_description: reprendre valeur champ (decocect)
+  py: val('DECOCECT')
+- col: D02OCECT
+  label: Date 2
+  required: false
+  datatype: int
+  length: 8
+  rule_description: reprendre valeur champ (decocect)
+  py: val('DECOCECT')
+- col: D03OCECT
+  label: Date 3
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: D04OCECT
+  label: Date 4
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: D05OCECT
+  label: Date 5
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: D06OCECT
+  label: Date 6
+  required: false
+  datatype: int
+  length: 8
+  rule_description: vide
+  py: ''''''
+- col: N01OCECT
+  label: Numérique 1
+  required: false
+  datatype: int
+  length: 18
+  rule_description: vide
+  py: ''''''
+- col: N02OCECT
+  label: Numérique 2
+  required: false
+  datatype: int
+  length: 18
+  rule_description: vide
+  py: ''''''
+- col: N03OCECT
+  label: Numérique 3
+  required: false
+  datatype: int
+  length: 18
+  rule_description: vide
+  py: ''''''
+- col: N04OCECT
+  label: Numérique 4
+  required: false
+  datatype: int
+  length: 18
+  rule_description: vide
+  py: ''''''
+- col: N05OCECT
+  label: Numérique 5
+  required: false
+  datatype: int
+  length: 18
+  rule_description: vide
+  py: ''''''
+- col: N06OCECT
+  label: Numérique 6
+  required: false
+  datatype: int
+  length: 18
+  rule_description: vide
+  py: ''''''

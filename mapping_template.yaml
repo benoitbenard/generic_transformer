@@ -1,0 +1,70 @@
+# ===============================
+# Template YAML - Configuration Générique de Parsing
+# Compatible Positionnel (fixed) ou Délimité (delimited)
+# Version : 1.0
+# Auteur : AgriPython
+# Date : 2025-10-15
+# ===============================
+
+config:
+
+  metadata:
+    dataset_name: "nom_du_data_product"
+    dataset_description: "Description fonctionnelle du fichier"
+    domain: "compta"                # Domaine métier (ex: compta, RH, logistique...)
+    owner: "prenom.nom@domaine.com" # Propriétaire métier ou tech
+    created_by: "parser_auto_v1"
+    created_at: "2025-10-15"
+    tags: ["source_erp", "mensuel"]
+    source_system: "ERP-X"
+
+  input:
+    type: "fixed"                     # "fixed" ou "delimited"
+    pattern: "*.dat"                 # Pattern des fichiers à lire (ex: *.csv, *2025*.txt)
+    encoding: "utf-8"                # ex: utf-8, ISO-8859-1, windows-1252
+    include_rule: "True"             # Règle Python (str) à évaluer pour filtrer les lignes
+
+    # === Délimité uniquement ===
+    delimiter: ";"                   # Caractère de séparation (",", ";", "\t", "|", etc.)
+    quotechar: '"'                   # Optionnel : caractère d'encapsulation (souvent " ou ')
+    skip_header_lines: 0            # Nbre de lignes à ignorer (ex: commentaires)
+    header_line_index: 0            # Ligne où lire les noms de colonnes (0 = 1ère ligne)
+    has_header: true                # true = utiliser ligne d'entête, false = sans entête
+
+  io:
+    dir_input: "./data/in"          # Répertoire des fichiers source
+    dir_output: "./data/out"        # Répertoire des fichiers transformés
+
+  output:
+    filename: "result_${timestamp}.csv"  # Nom du fichier résultat
+    header: true                         # true = écrire l'entête dans le fichier de sortie
+
+# === Mapping des colonnes à générer ===
+mapping:
+  - col: NUMOCECT
+    label: Numéro d'écriture
+    required: true
+    datatype: str              # str, int, float
+    length: 8
+    rule_description: "AG + P + numéro séquentiel"
+    py: "f'AGP{seq():04d}'"
+
+  - col: CODE_TIERS
+    label: Code client
+    required: false
+    datatype: str
+    length: 12
+    py: "pos(5, 16)"           # ou val('CodeClient') si fichier délimité
+
+  - col: MONTANT
+    label: Montant TTC
+    required: true
+    datatype: float
+    py: "val('Montant')"       # nom de colonne (délimité) ou champ simulé
+
+  - col: COMMENTAIRE
+    label: Libellé
+    required: false
+    datatype: str
+    length: 50
+    py: "fixed('AUCUN')"       # Valeur constante
