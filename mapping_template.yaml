@@ -36,6 +36,11 @@ config:
     dir_output: "./data/out"        # Répertoire des fichiers transformés
 
   output:
+    type: "delimited"                   # Format de sortie ("delimited" par défaut)
+    encoding: "utf-8"                  # Encodage du fichier de sortie
+    delimiter: ";"                     # Séparateur utilisé pour le CSV
+    quotechar: '"'                     # Caractère de citation des champs
+    line_terminator: "\n"              # Fin de ligne du fichier de sortie
     filename: "result_${timestamp}.csv"  # Nom du fichier résultat
     header: true                         # true = écrire l'entête dans le fichier de sortie
 
@@ -47,24 +52,28 @@ mapping:
     datatype: str              # str, int, float
     length: 8
     rule_description: "AG + P + numéro séquentiel"
-    py: "f'AGP{seq():04d}'"
+    transform: "f'AGP{seq():04d}'"
+    regexp: ""
 
   - col: CODE_TIERS
     label: Code client
     required: false
     datatype: str
     length: 12
-    py: "pos(5, 16)"           # ou val('CodeClient') si fichier délimité
+    transform: "pos(5, 16)"           # ou val('CodeClient') si fichier délimité
+    regexp: ""
 
   - col: MONTANT
     label: Montant TTC
     required: true
     datatype: float
-    py: "val('Montant')"       # nom de colonne (délimité) ou champ simulé
+    transform: "val('Montant')"       # nom de colonne (délimité) ou champ simulé
+    regexp: ""                       # Float : à ajuster selon les besoins
 
   - col: COMMENTAIRE
     label: Libellé
     required: false
     datatype: str
     length: 50
-    py: "fixed('AUCUN')"       # Valeur constante
+    transform: "fixed('AUCUN')"       # Valeur constante
+    regexp: ""

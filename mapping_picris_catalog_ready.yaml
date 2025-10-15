@@ -33,6 +33,11 @@ config:
     header_line_index: 0      # index de la ligne contenant les noms de colonnes (0 si première)
     has_header: true          # indique si les noms de colonnes sont présents
   output:
+    type: "delimited"
+    encoding: "utf-8"
+    delimiter: ";"
+    quotechar: '"'
+    line_terminator: "\n"
     header: true
     filename: "Y_CPF_E_APR001_PICRIS_XRP_ECRCOMPT_PLA_0.0.1_${timestamp}.csv"
 mapping:
@@ -42,119 +47,153 @@ mapping:
   datatype: str
   length: 6
   rule_description: 'valeur INPUT position 173-174: "FT" alors "APR001", si "SA" alors  "APR001"'
-  py: '{"FT": "APR001", "SA": "APR001"}.get(pos(173,174), '''')'
+  transform: '{"FT": "APR001", "SA": "APR001"}.get(pos(173,174), '''')'
+  regexp: ""
+
 - col: NUMOCECT
   label: Ecriture
   required: true
   datatype: str
   length: 8
   rule_description: AG + P (PICRIS) + numéro de ligne séquentiel au format "0000"
-  py: "f'AGP{seq():04d}'"
+  transform: "f'AGP{seq():04d}'"
+  regexp: ""
+
 - col: JRNOCECT
   label: Journal
   required: true
   datatype: str
   length: 6
   rule_description: PICT (valeur fixe)
-  py: fixed("PICT")
+  transform: fixed("PICT")
+  regexp: ""
+
 - col: PIEOCECT
   label: Pièce
   required: false
   datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TPIOCECT
   label: Type de pièce
   required: false
   datatype: str
   length: 4
   rule_description: OD (valeur fixe)
-  py: fixed("OD")
+  transform: fixed("OD")
+  regexp: ""
+
 - col: TYPOCECT
   label: Type de mouvement
   required: true
   datatype: str
   length: 2
   rule_description: C (valeur oixe)
-  py: fixed("C")
+  transform: fixed("C")
+  regexp: ""
+
 - col: PIXOCECT
   label: Référence
   required: false
   datatype: str
   length: 30
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: LIBOCECT
   label: Intitulé
   required: true
   datatype: str
   length: 30
   rule_description: valeur INPUT position 46 à 77
-  py: pos(46,77).strip()
+  transform: pos(46,77).strip()
+  regexp: ""
+
 - col: CETOCECT
   label: Code entrée
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TRTOCECT
   label: Code traitement
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DECOCECT
   label: Date comptable
   required: true
-  datatype: int
+  datatype: str
   length: 8
   rule_description: valeur INPUT position 3 à 10
-  py: pos(3,10).strip()
+  transform: pos(3,10).strip()
+  regexp: ""
+
 - col: ECHOCECT
   label: Date d'échéance
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DEMOCECT
   label: Date d'émission
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DVLOCECT
   label: Date de valeur
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: MVCOCECT
   label: Séquence
   required: false
   datatype: int
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,8}$"
+
 - col: JRCOCECT
   label: Colonne de journaux
   required: false
   datatype: int
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,2}$"
+
 - col: NECOCECT
   label: N°d'échéance
   required: true
   datatype: int
   length: 6
   rule_description: 0 ( valeur fixe)
-  py: fixed("0")
+  transform: fixed("0")
+  regexp: "^\\d{1,6}$"
+
 - col: CPTOCECT
   label: Compte (BO)
   required: true
@@ -167,7 +206,8 @@ mapping:
     \ par 4780 ⇒ 478000\n   Si Entité=FG et Compte=183410 ⇒ 183419\n   Si Entité=FG\
     \ et Compte=183110 ⇒ 183119\n   Si Entité=FS et Compte=183410 ⇒ 183619\n3) Mappings\
     \ préfixes (ordre du plus long au plus court) 4) Mappings exacts (table)\n"
-  py: "(lambda compte,entite,sens:\n  (\n    # 1) Comptes sensibles au sens D/C\n\
+  transform: "(lambda compte,entite,sens:\n  (\n    # 1) Comptes sensibles au sens D/C\n\
+  regexp: ""
     \    ('467881' if (compte in {'457750','457850','457860','457870','467880','467883','467890'}\
     \ and sens=='D') else\n     '467882' if (compte in {'457750','457850','457860','457870','467880','467883','467890'}\
     \ and sens=='C') else\n\n    # 2) Mappings selon Entité + préfixes/valeurs exactes\n\
@@ -202,20 +242,25 @@ mapping:
     \       '786621':'786623'\n     }.get(compte, compte)  # défaut: conserver le\
     \ compte d'origine si pas de règle\n    )\n  )\n)(pos(34,39).strip(), pos(173,174),\
     \ pos(93,93))\n"
+
 - col: TIEOCECT
   label: Tiers
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: CGROCECT-1
   label: CGRA-Axe1
   required: false
   datatype: str
   length: 10
   rule_description: Si champ compte (cptocect) commence par 512 alors vide sinon "F6"
-  py: ifmatch('CPTOCECT', r'^512', '', 'F6')
+  transform: ifmatch('CPTOCECT', r'^512', '', 'F6')
+  regexp: ""
+
 - col: CGROCECT-2
   label: CGRA-Axe2
   required: false
@@ -223,7 +268,9 @@ mapping:
   length: 10
   rule_description: Si champ compte (cptocect) commence par 512 alors vide sinon reprendre
     valeur INPUT position  173-174 (FT ou SA)
-  py: ifstartswith('CPTOCECT', '512', '', pos(173,174).strip())
+  transform: ifstartswith('CPTOCECT', '512', '', pos(173,174).strip())
+  regexp: ""
+
 - col: CGROCECT-3
   label: CGRA-Axe3
   required: false
@@ -231,14 +278,18 @@ mapping:
   length: 10
   rule_description: Si champ compte (cptocect) commence par 512 alors  vide sinon
     Z3
-  py: ifstartswith('CPTOCECT', '512', '', 'Z3')
+  transform: ifstartswith('CPTOCECT', '512', '', 'Z3')
+  regexp: ""
+
 - col: CGROCECT-4
   label: CGRA-Axe4
   required: false
   datatype: str
   length: 10
   rule_description: Si champ compte (cptocect) commence par 512 alors vide sinon Z4
-  py: ifstartswith('CPTOCECT', '512', '', 'Z4')
+  transform: ifstartswith('CPTOCECT', '512', '', 'Z4')
+  regexp: ""
+
 - col: CGROCECT-5
   label: CGRA-Axe5
   required: false
@@ -246,42 +297,54 @@ mapping:
   length: 10
   rule_description: Si champ compte (cptocect) commence par 512 alors  vide sinon
     Z5
-  py: ifstartswith('CPTOCECT', '512', '', 'Z5')
+  transform: ifstartswith('CPTOCECT', '512', '', 'Z5')
+  regexp: ""
+
 - col: CGROCECT-6
   label: CGRA-Axe6
   required: false
   datatype: str
   length: 10
   rule_description: valeur INPUT position 3 à 6
-  py: pos(3,6).strip()
+  transform: pos(3,6).strip()
+  regexp: ""
+
 - col: CGROCECT-7
   label: CGRA-Axe7
   required: false
   datatype: str
   length: 10
   rule_description: Si champ compte (cptocect) commence par 512 alors vide sinon Z7
-  py: ifstartswith('CPTOCECT', '512', '', 'Z7')
+  transform: ifstartswith('CPTOCECT', '512', '', 'Z7')
+  regexp: ""
+
 - col: CGROCECT-8
   label: CGRA-Axe8
   required: false
   datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: CGROCECT-9
   label: CGRA-Axe9
   required: false
   datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: BUDOCECT
   label: CGRB
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: MTDOCECT
   label: Montant débit
   required: true
@@ -289,7 +352,9 @@ mapping:
   length: 15
   rule_description: Si valeur INPUT position 93 = D alors prendre la valeur de la
     position 78 à 92 sinon 0
-  py: (pos(78,92).strip() if pos(93,93).strip() == 'D' else '0')
+  transform: (pos(78,92).strip() if pos(93,93).strip() == 'D' else '0')
+  regexp: "^\\d{1,15}$"
+
 - col: MTCOCECT
   label: Montant crédit
   required: true
@@ -297,1264 +362,1625 @@ mapping:
   length: 15
   rule_description: Si valeur INPUT position 93 = C alors prendre la valeur de la
     position 78 à 92 sinon 0
-  py: (pos(78,92).strip() if pos(93,93).strip() == 'C' else '0')
+  transform: (pos(78,92).strip() if pos(93,93).strip() == 'C' else '0')
+  regexp: "^\\d{1,15}$"
+
 - col: MDDOCECT
   label: Montant devise débit
   required: false
   datatype: int
   length: 15
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,15}$"
+
 - col: MDCOCECT
   label: Montant devise crédit
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: TVAOCECT
   label: Code de TVA
   required: false
-  datatype: int
+  datatype: str
   length: 4
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: BHTOCECT
   label: Base hors taxes
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: MTVOCECT
   label: Montant de la TVA
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: MHTOCECT
   label: Montant hors taxes
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: TENOCECT
   label: Type d’envoi
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DENOCECT
   label: Date d’envoi
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TIAOCECT
   label: Adresse du tiers
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TIDOCECT
   label: Domiciliation du tiers
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: INFOCECT
   label: Informations de la pièce
   required: false
-  datatype: int
+  datatype: str
   length: 240
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: NIROCECT
   label: Niveau de relance
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DDROCECT
   label: Date de dernière relance
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DPROCECT
   label: Date de précédente relance
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: RGMOCECT
   label: Mode de règlement
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: RGDOCECT
   label: Code date de règlement
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: RGJOCECT
   label: Délai
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TACOCECT
   label: Type d'acceptation
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DACOCECT
   label: Date d'acceptation
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: UACOCECT
   label: Utilisateur d'acceptation
   required: false
-  datatype: int
+  datatype: str
   length: 30
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: BNQOCECT
   label: Banque
   required: false
-  datatype: int
+  datatype: str
   length: 3
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: GEPOCECT
   label: Genre de la pièce
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: NAPOCECT
   label: Nature de la pièce
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: ROPOCECT
   label: Rôle de la pièce
   required: false
-  datatype: int
+  datatype: str
   length: 1
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: NAROCECT
   label: Nature du règlement
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: LIMOCECT
   label: Libellé
   required: false
-  datatype: int
+  datatype: str
   length: 30
   rule_description: reprendre valeur champ compte (cptocect)
-  py: val('CPTOCECT')
+  transform: val('CPTOCECT')
+  regexp: ""
+
 - col: LETOCECT
   label: Lettrage
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: UNOOCECT
   label: Unité d'oeuvre
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: QUOOCECT
   label: Quantité
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: DOSOCECT
   label: Dossier
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P1MOCECT
   label: Paramètre 1
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P2MOCECT
   label: Paramètre 2
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P3MOCECT
   label: Paramètre 3
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: NAMOCECT
   label: Nature du mouvement
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: GEMOCECT
   label: Genre du mouvement
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: ROMOCECT
   label: Rôle du mouvement
   required: false
-  datatype: int
+  datatype: str
   length: 1
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: ZONOCECT
   label: Zone
   required: false
-  datatype: int
+  datatype: str
   length: 30
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DOEOCECT
   label: Dossier
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: BOROCECT
   label: Bordereau
   required: false
-  datatype: int
+  datatype: str
   length: 15
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: ECIOCECT
   label: Échéance initiale
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: LICOCECT
   label: Libellé
   required: false
-  datatype: int
+  datatype: str
   length: 60
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: CBVOCECT
   label: Clé
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: NATOCECT
   label: Nature
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: GENOCECT
   label: Genre
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: ROLOCECT
   label: Rôle
   required: false
-  datatype: int
+  datatype: str
   length: 1
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: ETVOCECT
   label: Etat TVA
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: CPCOCECT
   label: Compte d'équilibre
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: RECOCECT
   label: Regroupement d'écriture
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TICOCECT
   label: Tiers concerné
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TCAOCECT
   label: Adresse du tiers concerné
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TCDOCECT
   label: Domiciliation du tiers concerné
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TASOCECT
   label: Tiers associé
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TAAOCECT
   label: Adresse du tiers associé
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TADOCECT
   label: Domiciliation du tiers associé
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: PR1OCECT
   label: Paramètre 1
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: PR2OCECT
   label: Paramètre 2
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: PR3OCECT
   label: Paramètre 3
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: IN1OCECT
   label: Indicateur 1
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: IN2OCECT
   label: Indicateur 2
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: IN3OCECT
   label: Indicateur 3
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: UCROCECT
   label: Créateur
   required: true
   datatype: str
   length: 30
   rule_description: PICRIS (valeur fixe)
-  py: fixed("PICRIS")
+  transform: fixed("PICRIS")
+  regexp: ""
+
 - col: DCROCECT
   label: Créé le
   required: true
-  datatype: int
+  datatype: str
   length: 8
   rule_description: reprendre valeur champ decocect
-  py: val('DECOCECT')
+  transform: val('DECOCECT')
+  regexp: ""
+
 - col: UDMOCECT
   label: Modificateur
   required: false
-  datatype: int
+  datatype: str
   length: 30
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DDMOCECT
   label: Modifié le
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DEVOCECT
   label: Devise
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DVMOCECT
   label: Mode
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DDVOCECT
   label: Date
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: VPROCECT
   label: Cours
   required: false
   datatype: int
   length: 18
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,18}$"
+
 - col: CPAOCECT
   label: Condition particulière d'excompte
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TPPOCECT
   label: Taux
   required: false
   datatype: int
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,8}$"
+
 - col: TIPOCECT
   label: Tiers
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: TAPOCECT
   label: Adresse
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: MNTOCECT
   label: Montant de l'extourne
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: TYTOCECT
   label: Type du traitement
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: ETEOCECT
   label: Etat extourne
   required: false
-  datatype: int
+  datatype: str
   length: 1
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: CALOCECT
   label: Type de calcul
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DTDOCECT
   label: Date de début de prestation
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DTFOCECT
   label: Date de fin de prestation
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: LISOCECT
   label: Effectuer un lissage
   required: false
-  datatype: int
+  datatype: str
   length: 1
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: PELOCECT
   label: Périodicité du lissage
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: ETLOCECT
   label: Etat lissage
   required: false
-  datatype: int
+  datatype: str
   length: 1
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DDLOCECT
   label: Date dernier lissage
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: MDLOCECT
   label: Montant déjà lissé
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: NUIOCECT
   label: Numéro interne
   required: true
-  datatype: str
+  datatype: int
   length: 9
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,9}$"
+
 - col: NAHOCECT
   label: Nature honoraires
   required: false
-  datatype: int
+  datatype: str
   length: 4
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: POSOCECT
   label: Poste
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DVOOCECT
   label: Devise origine
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: MRDOCECT
   label: Montant reporting débit
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: MRCOCECT
   label: Montant reporting crédit
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: DRMOCECT
   label: Mode de change reporting
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DRVOCECT
   label: Date de validité devise de reporting
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: VRROCECT
   label: Cours du reporting
   required: false
   datatype: int
   length: 18
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,18}$"
+
 - col: DIVOCECT
   label: Devise interface
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DIMOCECT
   label: Mode de change devise interface
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DIDOCECT
   label: Date de validité devise interface
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: VIROCECT
   label: Cours devise interface
   required: false
   datatype: int
   length: 18
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,18}$"
+
 - col: MIDOCECT
   label: Montant débit devise interface
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: MICOCECT
   label: Montant crédit devise interface
   required: false
   datatype: int
   length: 12
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,12}$"
+
 - col: P4MOCECT
   label: Paramètre 4
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P5MOCECT
   label: Paramètre 5
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P6MOCECT
   label: Paramètre 6
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P7MOCECT
   label: Paramètre 7
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P8MOCECT
   label: Paramètre 8
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P9MOCECT
   label: Paramètre 9
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P10OCECT
   label: Paramètre 10
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P11OCECT
   label: Paramètre 11
   required: false
   datatype: str
   length: 10
   rule_description: F6 (valeur fixe)
-  py: fixed("F6")
+  transform: fixed("F6")
+  regexp: ""
+
 - col: P12OCECT
   label: Paramètre 12
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P13OCECT
   label: Paramètre 13
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P14OCECT
   label: Paramètre 14
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: P15OCECT
   label: Paramètre 15
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: GESOCECT
   label: Gestionnaire
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: LITOCECT
   label: Litige
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: MOTOCECT
   label: Motif
   required: false
-  datatype: int
+  datatype: str
   length: 60
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: GSLOCECT
   label: Gestionnaire du litige
   required: false
-  datatype: int
+  datatype: str
   length: 6
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: DTLOCECT
   label: Date du litige
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C01OCECT
   label: Identifiant court 1
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C02OCECT
   label: Identifiant court 2
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C03OCECT
   label: Identifiant court 3
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C04OCECT
   label: Identifiant court 4
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C05OCECT
   label: Identifiant court 5
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C06OCECT
   label: Identifiant court 6
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C07OCECT
   label: Identifiant court 7
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C08OCECT
   label: Identifiant court 8
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C09OCECT
   label: Identifiant court 9
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C10OCECT
   label: Identifiant court 10
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C11OCECT
   label: Identifiant court 11
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C12OCECT
   label: Identifiant court 12
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C13OCECT
   label: Identifiant court 13
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C14OCECT
   label: Identifiant court 14
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C15OCECT
   label: Identifiant court 15
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C16OCECT
   label: Identifiant court 16
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C17OCECT
   label: Identifiant court 17
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C18OCECT
   label: Identifiant court 18
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C19OCECT
   label: Identifiant court 19
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: C20OCECT
   label: Identifiant court 20
   required: false
-  datatype: int
+  datatype: str
   length: 2
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I01OCECT
   label: Identifiant 1
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I02OCECT
   label: Identifiant 2
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I03OCECT
   label: Identifiant 3
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I04OCECT
   label: Identifiant 4
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I05OCECT
   label: Identifiant 5
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I06OCECT
   label: Identifiant 6
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I07OCECT
   label: Identifiant 7
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I08OCECT
   label: Identifiant 8
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I09OCECT
   label: Identifiant 9
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I10OCECT
   label: Identifiant 10
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I11OCECT
   label: Identifiant 11
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I12OCECT
   label: Identifiant 12
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I13OCECT
   label: Identifiant 13
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I14OCECT
   label: Identifiant 14
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I15OCECT
   label: Identifiant 15
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I16OCECT
   label: Identifiant 16
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I17OCECT
   label: Identifiant 17
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I18OCECT
   label: Identifiant 18
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I19OCECT
   label: Identifiant 19
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: I20OCECT
   label: Identifiant 20
   required: false
-  datatype: int
+  datatype: str
   length: 10
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: G01OCECT
   label: Identifiant long 1
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: TimeStamp de la date et heure courante
-  py: datetime.now().strftime('%Y%m%d%H%M%S%f')
+  transform: datetime.now().strftime('%Y%m%d%H%M%S%f')
+  regexp: ""
+
 - col: G02OCECT
   label: Identifiant long 2
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: G03OCECT
   label: Identifiant long 3
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: G04OCECT
   label: Identifiant long 4
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: G05OCECT
   label: Identifiant long 5
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: G06OCECT
   label: Identifiant long 6
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: G07OCECT
   label: Identifiant long 7
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: G08OCECT
   label: Identifiant long 8
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: G09OCECT
   label: Identifiant long 9
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: G10OCECT
   label: Identifiant long 10
   required: false
-  datatype: int
+  datatype: str
   length: 20
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: L01OCECT
   label: Libellé 1
   required: false
-  datatype: int
+  datatype: str
   length: 60
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: L02OCECT
   label: Libellé 2
   required: false
-  datatype: int
+  datatype: str
   length: 60
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: L03OCECT
   label: Libellé 3
   required: false
-  datatype: int
+  datatype: str
   length: 60
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: D01OCECT
   label: Date 1
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: reprendre valeur champ (decocect)
-  py: val('DECOCECT')
+  transform: val('DECOCECT')
+  regexp: ""
+
 - col: D02OCECT
   label: Date 2
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: reprendre valeur champ (decocect)
-  py: val('DECOCECT')
+  transform: val('DECOCECT')
+  regexp: ""
+
 - col: D03OCECT
   label: Date 3
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: D04OCECT
   label: Date 4
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: D05OCECT
   label: Date 5
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: D06OCECT
   label: Date 6
   required: false
-  datatype: int
+  datatype: str
   length: 8
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: ""
+
 - col: N01OCECT
   label: Numérique 1
   required: false
   datatype: int
   length: 18
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,18}$"
+
 - col: N02OCECT
   label: Numérique 2
   required: false
   datatype: int
   length: 18
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,18}$"
+
 - col: N03OCECT
   label: Numérique 3
   required: false
   datatype: int
   length: 18
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,18}$"
+
 - col: N04OCECT
   label: Numérique 4
   required: false
   datatype: int
   length: 18
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,18}$"
+
 - col: N05OCECT
   label: Numérique 5
   required: false
   datatype: int
   length: 18
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,18}$"
+
 - col: N06OCECT
   label: Numérique 6
   required: false
   datatype: int
   length: 18
   rule_description: vide
-  py: ''''''
+  transform: ""
+  regexp: "^\\d{1,18}$"
