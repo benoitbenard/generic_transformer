@@ -70,21 +70,36 @@ def parse_file(file_path, config, mapping):
     encoding = input_cfg.get("encoding", DEFAULT_ENCODING)
     include_rule = input_cfg.get("include_rule", "True")
 
+    output_cfg = config.get("output", {})
+    output_type = output_cfg.get("type", "delimited")
+    output_encoding = output_cfg.get("encoding", DEFAULT_ENCODING)
+    output_delimiter = output_cfg.get("delimiter", ";")
+    output_quotechar = output_cfg.get("quotechar", '"')
+    output_lineterminator = output_cfg.get("line_terminator", "\n")
+
     output_path = Path(config["io"]["dir_output"])
     output_path.mkdir(parents=True, exist_ok=True)
 
     timestamp = datetime.now().strftime(DATE_FORMAT)[:-3]
-    filename_template = Template(config["output"]["filename"])
+    filename_template = Template(output_cfg.get("filename", "output_${timestamp}.csv"))
     output_file = output_path / filename_template.substitute(timestamp=timestamp)
 
     global CURRENT_LINE, CURRENT_ROW
 
     try:
         with open(file_path, encoding=encoding, errors="ignore") as fin, \
-             open(output_file, "w", encoding="utf-8", newline='') as fout:
+             open(output_file, "w", encoding=output_encoding, newline='') as fout:
 
-            writer = csv.writer(fout, delimiter=";")
-            if config["output"].get("header", True):
+            if output_type != "delimited":
+                logging.warning(f"Type de sortie '{output_type}' non pris en charge, utilisation du format délimité par défaut.")
+
+            writer = csv.writer(
+                fout,
+                delimiter=output_delimiter,
+                quotechar=output_quotechar,
+                lineterminator=output_lineterminator,
+            )
+            if output_cfg.get("header", True):
                 writer.writerow([col["col"] for col in mapping])
 
             if input_type == "fixed":
@@ -137,14 +152,14 @@ def parse_file(file_path, config, mapping):
 def evaluate_and_write_row(writer, mapping):
     for col in mapping:
         col_name = col["col"]
-        expr = col.get("py", "").strip()
+        expr = col.get("transform", "").strip()
         value = ""
 
         try:
             value = str(eval(expr)).strip() if expr else ""
-            logging.debug(f"[DEBUG] Évaluation de '{col_name}' → '{value}' via py='{expr}'")
+            logging.debug(f"[DEBUG] Évaluation de '{col_name}' → '{value}' via transform='{expr}'")
         except Exception as e:
-            logging.warning(f"Échec évaluation (col:{col_name}) expr=\"{expr}\": {e}")
+            logging.warning(f"Échec évaluation (col:{col_name}) transform=\"{expr}\": {e}")
 
         if col.get("required", False) and not value:
             logging.warning(f"Valeur manquante pour champ requis '{col_name}'")
@@ -158,6 +173,11 @@ def evaluate_and_write_row(writer, mapping):
                     float(value)
                 except ValueError:
                     logging.warning(f"Type incorrect pour '{col_name}': attendu float, obtenu '{value}'")
+
+        regexp = col.get("regexp", "").strip()
+        if value and regexp:
+            if not re.fullmatch(regexp, value):
+                logging.warning(f"Non-conformité regexp pour '{col_name}': valeur '{value}' ne correspond pas à '{regexp}'")
 
         max_length = col.get("length")
         if max_length and len(value) > max_length:
@@ -191,7 +211,7 @@ def main():
         logging.error(f"Répertoire introuvable : {data_dir}")
         return
 
-    input_pattern = config["config"]["input"].get("patterne", "*.dat")
+    input_pattern = config["config"]["input"].get("pattern", "*.dat")
     for f in sorted(data_dir.glob(input_pattern)):
         logging.info(f"Traitement de : {f.name}")
         parse_file(f, config["config"], config["mapping"])
